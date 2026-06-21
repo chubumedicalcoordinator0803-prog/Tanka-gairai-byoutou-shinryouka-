@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>5月度 単価分析ダッシュボード</title>
+  <style>
+    :root{
+      --bg:#f5f7fb;
+      --card:#ffffff;
+      --ink:#172033;
+      --muted:#64748b;
+      --line:#e5e7eb;
+      --blue:#2563eb;
+      --blue-soft:#dbeafe;
+      --red:#dc2626;
+      --red-soft:#fee2e2;
+      --green:#16a34a;
+      --green-soft:#dcfce7;
+      --amber:#d97706;
+      --amber-soft:#fef3c7;
+      --slate:#334155;
+      --shadow:0 12px 32px rgba(15, 23, 42, .08);
+      --radius:18px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      background:var(--bg);
+      color:var(--ink);
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans JP","Hiragino Sans","Yu Gothic",Meiryo,sans-serif;
+      line-height:1.65;
+    }
+    .wrap{max-width:1180px;margin:0 auto;padding:34px 22px 70px}
+    header.hero{
+      background:linear-gradient(135deg,#0f172a,#1e3a8a 55%,#155e75);
+      color:white;
+      border-radius:26px;
+      padding:34px 36px;
+      box-shadow:var(--shadow);
+      position:relative;
+      overflow:hidden;
+    }
+    header.hero::after{
+      content:"";
+      position:absolute;
+      right:-90px;top:-120px;
+      width:330px;height:330px;
+      background:rgba(255,255,255,.09);
+      border-radius:50%;
+    }
+    .eyebrow{font-size:13px;letter-spacing:.12em;text-transform:uppercase;opacity:.78;margin-bottom:8px}
+    h1{font-size:34px;line-height:1.25;margin:0 0 12px;font-weight:800}
+    .lead{font-size:17px;max-width:900px;margin:0;color:#e2e8f0}
+    .hero-message{
+      margin-top:24px;
+      background:rgba(255,255,255,.12);
+      border:1px solid rgba(255,255,255,.22);
+      border-radius:18px;
+      padding:18px 20px;
+      font-size:19px;
+      font-weight:700;
+    }
+    .section{margin-top:28px}
+    .grid{display:grid;gap:18px}
+    .grid-4{grid-template-columns:repeat(4,1fr)}
+    .grid-3{grid-template-columns:repeat(3,1fr)}
+    .grid-2{grid-template-columns:repeat(2,1fr)}
+    .card{
+      background:var(--card);
+      border:1px solid var(--line);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      padding:22px;
+    }
+    .card h2,.card h3{margin:0 0 14px;line-height:1.35}
+    .card h2{font-size:22px}
+    .card h3{font-size:18px}
+    .kpi .label{font-size:13px;color:var(--muted);margin-bottom:8px}
+    .kpi .value{font-size:30px;font-weight:800;line-height:1.15}
+    .kpi .sub{font-size:13px;color:var(--muted);margin-top:8px}
+    .tag{
+      display:inline-flex;align-items:center;gap:6px;
+      font-size:12px;font-weight:700;
+      padding:5px 9px;border-radius:999px;
+      background:var(--blue-soft);color:#1d4ed8;
+      margin-bottom:12px;
+    }
+    .tag.red{background:var(--red-soft);color:#991b1b}
+    .tag.green{background:var(--green-soft);color:#166534}
+    .tag.amber{background:var(--amber-soft);color:#92400e}
+    .table{width:100%;border-collapse:collapse;font-size:14px}
+    .table th,.table td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+    .table th{text-align:left;color:var(--muted);font-size:12px;font-weight:700;background:#f8fafc}
+    .table td.num{text-align:right;font-variant-numeric:tabular-nums}
+    .neg{color:var(--red);font-weight:700}.pos{color:var(--green);font-weight:700}.neutral{color:var(--slate);font-weight:700}
+    .bar-list{display:flex;flex-direction:column;gap:13px;margin-top:12px}
+    .bar-row{display:grid;grid-template-columns:140px 1fr 96px;gap:12px;align-items:center;font-size:14px}
+    .bar-label{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .bar-track{height:13px;background:#eef2f7;border-radius:999px;position:relative;overflow:hidden}
+    .bar{height:100%;border-radius:999px;background:var(--red)}
+    .bar.posbar{background:var(--green)}
+    .bar-value{text-align:right;font-variant-numeric:tabular-nums;font-weight:800}
+    .callout{
+      border-left:5px solid var(--blue);
+      background:#eff6ff;
+      border-radius:14px;
+      padding:18px 20px;
+    }
+    .callout.red{border-color:var(--red);background:#fff1f2}
+    .callout.green{border-color:var(--green);background:#f0fdf4}
+    .callout.amber{border-color:var(--amber);background:#fffbeb}
+    .big-number{font-size:42px;font-weight:900;letter-spacing:-.03em;line-height:1.1}
+    .small{color:var(--muted);font-size:13px}
+    .decision-list{counter-reset:item;display:grid;gap:12px;margin-top:12px}
+    .decision{
+      position:relative;
+      background:#f8fafc;
+      border:1px solid var(--line);
+      border-radius:14px;
+      padding:14px 14px 14px 54px;
+      font-weight:700;
+    }
+    .decision::before{
+      counter-increment:item;
+      content:counter(item);
+      position:absolute;left:16px;top:14px;
+      width:26px;height:26px;border-radius:50%;
+      display:flex;align-items:center;justify-content:center;
+      background:#0f172a;color:white;font-size:13px;
+    }
+    .three-message{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+    .metric-line{display:flex;justify-content:space-between;gap:14px;padding:9px 0;border-bottom:1px solid var(--line)}
+    .metric-line:last-child{border-bottom:none}
+    .metric-line span:last-child{font-weight:800;font-variant-numeric:tabular-nums;text-align:right}
+    footer{margin-top:34px;color:var(--muted);font-size:12px;text-align:center}
+    @media(max-width:900px){
+      .grid-4,.grid-3,.grid-2,.three-message{grid-template-columns:1fr}
+      .bar-row{grid-template-columns:108px 1fr 82px}
+      h1{font-size:28px}
+      header.hero{padding:28px 24px}
+    }
+    @media print{
+      body{background:#fff}.wrap{max-width:none;padding:12px}.card,header.hero{box-shadow:none;break-inside:avoid}.section{break-inside:avoid}.hero{color:#111!important;background:#fff!important;border:1px solid #ddd}.lead{color:#333}.hero-message{background:#f3f4f6!important;color:#111;border-color:#ddd}.grid-4{grid-template-columns:repeat(4,1fr)}.grid-3{grid-template-columns:repeat(3,1fr)}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <div class="eyebrow">May management strategy dashboard</div>
+      <h1>5月度 単価分析ダッシュボード</h1>
+      <p class="lead">入院（診療科別）、入院（病棟別）、外来（診療科別）の単価分析を統合し、経営戦略会議での意思決定と明日からの実効策に落とし込むための資料。</p>
+      <div class="hero-message">ワンメッセージ：10日締めに間に合わない高額保留は、診療実績を月次経営指標から一時的に消してしまう。</div>
+    </header>
+
+    <section class="section grid grid-4">
+      <div class="card kpi">
+        <div class="label">5月 入院単価</div>
+        <div class="value">79,903円</div>
+        <div class="sub">4月比 ▲4,465円</div>
+      </div>
+      <div class="card kpi">
+        <div class="label">5月 入院収益</div>
+        <div class="value">10.62億円</div>
+        <div class="sub">4月比 ＋5,288万円</div>
+      </div>
+      <div class="card kpi">
+        <div class="label">5月 延べ入院患者数</div>
+        <div class="value">13,286人</div>
+        <div class="sub">4月比 ＋1,330人</div>
+      </div>
+      <div class="card kpi">
+        <div class="label">5月 外来単価</div>
+        <div class="value">25,900円</div>
+        <div class="sub">R7/5比 ＋2,026円</div>
+      </div>
+    </section>
+
+    <section class="section grid grid-3">
+      <div class="card callout red">
+        <div class="tag red">入院 診療科別</div>
+        <h2>高額保留が単価を押し下げて見せている</h2>
+        <p>心臓血管外科、血液・腫瘍内科でそれぞれ約2,000万円規模の保留を確認。2,000万円は入院単価約1,505円に相当。</p>
+      </div>
+      <div class="card callout amber">
+        <div class="tag amber">入院 病棟別</div>
+        <h2>ICU・HCUの寄与低下が大きい</h2>
+        <p>病棟別ではICU病棟が▲1,753円、HCU病棟が▲890円。高単価病棟の稼働・算定・保留管理が重要。</p>
+      </div>
+      <div class="card callout green">
+        <div class="tag green">外来 診療科別</div>
+        <h2>外来は単価低下ではなく患者数減少</h2>
+        <p>R7/5比で外来単価は上昇。一方、外来患者数は▲1,148人。論点は患者数・紹介初診・高単価検査導線。</p>
+      </div>
+    </section>
+
+    <section class="section grid grid-2">
+      <div class="card">
+        <div class="tag red">入院 診療科別：単価低下方向</div>
+        <h2>影響度ランキング</h2>
+        <div class="bar-list">
+          <div class="bar-row"><div class="bar-label">外科</div><div class="bar-track"><div class="bar" style="width:100%"></div></div><div class="bar-value neg">▲1,606円</div></div>
+          <div class="bar-row"><div class="bar-label">心臓血管外科</div><div class="bar-track"><div class="bar" style="width:94%"></div></div><div class="bar-value neg">▲1,514円</div></div>
+          <div class="bar-row"><div class="bar-label">血液・腫瘍内科</div><div class="bar-track"><div class="bar" style="width:89%"></div></div><div class="bar-value neg">▲1,430円</div></div>
+          <div class="bar-row"><div class="bar-label">整形外科</div><div class="bar-track"><div class="bar" style="width:78%"></div></div><div class="bar-value neg">▲1,251円</div></div>
+          <div class="bar-row"><div class="bar-label">救急科</div><div class="bar-track"><div class="bar" style="width:67%"></div></div><div class="bar-value neg">▲1,083円</div></div>
+        </div>
+        <table class="table" style="margin-top:18px">
+          <thead><tr><th>診療科</th><th class="num">金額換算</th></tr></thead>
+          <tbody>
+            <tr><td>外科</td><td class="num neg">▲21,337千円</td></tr>
+            <tr><td>心臓血管外科</td><td class="num neg">▲20,109千円</td></tr>
+            <tr><td>血液・腫瘍内科</td><td class="num neg">▲19,000千円</td></tr>
+            <tr><td>整形外科</td><td class="num neg">▲16,619千円</td></tr>
+            <tr><td>救急科</td><td class="num neg">▲14,389千円</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="tag green">入院 診療科別：単価上昇方向</div>
+        <h2>影響度ランキング</h2>
+        <div class="bar-list">
+          <div class="bar-row"><div class="bar-label">小児科</div><div class="bar-track"><div class="bar posbar" style="width:100%"></div></div><div class="bar-value pos">＋958円</div></div>
+          <div class="bar-row"><div class="bar-label">産科</div><div class="bar-track"><div class="bar posbar" style="width:78%"></div></div><div class="bar-value pos">＋750円</div></div>
+          <div class="bar-row"><div class="bar-label">腎臓内科</div><div class="bar-track"><div class="bar posbar" style="width:78%"></div></div><div class="bar-value pos">＋744円</div></div>
+          <div class="bar-row"><div class="bar-label">形成外科</div><div class="bar-track"><div class="bar posbar" style="width:71%"></div></div><div class="bar-value pos">＋684円</div></div>
+          <div class="bar-row"><div class="bar-label">循環器内科</div><div class="bar-track"><div class="bar posbar" style="width:68%"></div></div><div class="bar-value pos">＋654円</div></div>
+        </div>
+        <table class="table" style="margin-top:18px">
+          <thead><tr><th>診療科</th><th class="num">金額換算</th></tr></thead>
+          <tbody>
+            <tr><td>小児科</td><td class="num pos">＋12,728千円</td></tr>
+            <tr><td>産科</td><td class="num pos">＋9,958千円</td></tr>
+            <tr><td>腎臓内科</td><td class="num pos">＋9,890千円</td></tr>
+            <tr><td>形成外科</td><td class="num pos">＋9,085千円</td></tr>
+            <tr><td>循環器内科</td><td class="num pos">＋8,692千円</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section grid grid-2">
+      <div class="card">
+        <div class="tag amber">入院 病棟別：単価低下方向</div>
+        <h2>病棟別影響度</h2>
+        <div class="bar-list">
+          <div class="bar-row"><div class="bar-label">ICU病棟</div><div class="bar-track"><div class="bar" style="width:100%"></div></div><div class="bar-value neg">▲1,753円</div></div>
+          <div class="bar-row"><div class="bar-label">南3階病棟</div><div class="bar-track"><div class="bar" style="width:56%"></div></div><div class="bar-value neg">▲990円</div></div>
+          <div class="bar-row"><div class="bar-label">南5階病棟</div><div class="bar-track"><div class="bar" style="width:52%"></div></div><div class="bar-value neg">▲911円</div></div>
+          <div class="bar-row"><div class="bar-label">HCU病棟</div><div class="bar-track"><div class="bar" style="width:51%"></div></div><div class="bar-value neg">▲890円</div></div>
+          <div class="bar-row"><div class="bar-label">5階西病棟</div><div class="bar-track"><div class="bar" style="width:42%"></div></div><div class="bar-value neg">▲743円</div></div>
+        </div>
+        <table class="table" style="margin-top:18px">
+          <thead><tr><th>病棟</th><th class="num">金額換算</th></tr></thead>
+          <tbody>
+            <tr><td>ICU病棟</td><td class="num neg">▲23,291千円</td></tr>
+            <tr><td>南3階病棟</td><td class="num neg">▲13,158千円</td></tr>
+            <tr><td>南5階病棟</td><td class="num neg">▲12,105千円</td></tr>
+            <tr><td>HCU病棟</td><td class="num neg">▲11,819千円</td></tr>
+            <tr><td>5階西病棟</td><td class="num neg">▲9,869千円</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <div class="tag green">入院 病棟別：単価上昇方向</div>
+        <h2>病棟別影響度</h2>
+        <div class="bar-list">
+          <div class="bar-row"><div class="bar-label">周産期センター</div><div class="bar-track"><div class="bar posbar" style="width:100%"></div></div><div class="bar-value pos">＋1,240円</div></div>
+          <div class="bar-row"><div class="bar-label">4階東病棟</div><div class="bar-track"><div class="bar posbar" style="width:28%"></div></div><div class="bar-value pos">＋350円</div></div>
+          <div class="bar-row"><div class="bar-label">6階東病棟</div><div class="bar-track"><div class="bar posbar" style="width:27%"></div></div><div class="bar-value pos">＋334円</div></div>
+          <div class="bar-row"><div class="bar-label">6階西病棟</div><div class="bar-track"><div class="bar posbar" style="width:24%"></div></div><div class="bar-value pos">＋302円</div></div>
+          <div class="bar-row"><div class="bar-label">4階西病棟</div><div class="bar-track"><div class="bar posbar" style="width:22%"></div></div><div class="bar-value pos">＋273円</div></div>
+        </div>
+        <table class="table" style="margin-top:18px">
+          <thead><tr><th>病棟</th><th class="num">金額換算</th></tr></thead>
+          <tbody>
+            <tr><td>周産期センター</td><td class="num pos">＋16,468千円</td></tr>
+            <tr><td>4階東病棟</td><td class="num pos">＋4,653千円</td></tr>
+            <tr><td>6階東病棟</td><td class="num pos">＋4,442千円</td></tr>
+            <tr><td>6階西病棟</td><td class="num pos">＋4,008千円</td></tr>
+            <tr><td>4階西病棟</td><td class="num pos">＋3,628千円</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section grid grid-2">
+      <div class="card">
+        <div class="tag green">外来 診療科別：5月同月比較 単価上昇方向</div>
+        <h2>R7/5 → R8/5</h2>
+        <table class="table">
+          <thead><tr><th>診療科</th><th class="num">単価影響</th><th class="num">金額換算</th></tr></thead>
+          <tbody>
+            <tr><td>神経内科</td><td class="num pos">＋1,523円</td><td class="num pos">＋19,877千円</td></tr>
+            <tr><td>総合内科</td><td class="num pos">＋711円</td><td class="num pos">＋9,280千円</td></tr>
+            <tr><td>呼吸器内科</td><td class="num pos">＋561円</td><td class="num pos">＋7,315千円</td></tr>
+            <tr><td>循環器内科</td><td class="num pos">＋391円</td><td class="num pos">＋5,099千円</td></tr>
+            <tr><td>腎臓内科</td><td class="num pos">＋150円</td><td class="num pos">＋1,956千円</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card">
+        <div class="tag red">外来 診療科別：5月同月比較 単価低下方向</div>
+        <h2>R7/5 → R8/5</h2>
+        <table class="table">
+          <thead><tr><th>診療科</th><th class="num">単価影響</th><th class="num">金額換算</th></tr></thead>
+          <tbody>
+            <tr><td>血液・腫瘍内科</td><td class="num neg">▲639円</td><td class="num neg">▲8,340千円</td></tr>
+            <tr><td>リウマチ科</td><td class="num neg">▲272円</td><td class="num neg">▲3,546千円</td></tr>
+            <tr><td>消化器内科</td><td class="num neg">▲259円</td><td class="num neg">▲3,380千円</td></tr>
+            <tr><td>外科</td><td class="num neg">▲185円</td><td class="num neg">▲2,417千円</td></tr>
+            <tr><td>皮膚科</td><td class="num neg">▲137円</td><td class="num neg">▲1,789千円</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section grid grid-3">
+      <div class="card">
+        <div class="tag red">保留影響</div>
+        <h2>2,000万円保留の単価影響</h2>
+        <div class="big-number neg">約1,505円</div>
+        <p class="small">20,000,000円 ÷ 13,286人。高額保留は病院全体の入院単価を千円単位で動かす。</p>
+      </div>
+      <div class="card">
+        <div class="tag red">2科合計</div>
+        <h2>4,000万円保留の単価影響</h2>
+        <div class="big-number neg">約3,011円</div>
+        <p class="small">心臓血管外科・血液腫瘍内科で各2,000万円規模の場合。</p>
+      </div>
+      <div class="card">
+        <div class="tag green">補正後</div>
+        <h2>5月入院単価の補正値</h2>
+        <div class="big-number pos">82,914円</div>
+        <p class="small">79,903円 ＋ 3,011円。4月との差は▲4,465円から▲1,454円へ縮小。</p>
+      </div>
+    </section>
+
+    <section class="section grid grid-2">
+      <div class="card">
+        <div class="tag blue">何が示されているか</div>
+        <h2>統合解釈</h2>
+        <div class="metric-line"><span>入院 診療科別</span><span>高額保留・症状詳記が論点</span></div>
+        <div class="metric-line"><span>入院 病棟別</span><span>ICU・HCUを重点管理</span></div>
+        <div class="metric-line"><span>外来 診療科別</span><span>単価より患者数減少が論点</span></div>
+        <p style="margin-top:16px">単価管理は、単に「高い・低い」を確認する作業ではない。高額診療科、重症病棟、外来導線の3点を管理しないと、現場の実績が経営指標に正しく反映されない。</p>
+      </div>
+      <div class="card">
+        <div class="tag amber">明日からの実効策</div>
+        <h2>最優先アクション</h2>
+        <div class="decision-list">
+          <div class="decision">10日締め前の高額保留リストを作成する。</div>
+          <div class="decision">心臓血管外科、血液・腫瘍内科、ICU、HCU関連症例を重点管理対象にする。</div>
+          <div class="decision">外来は患者数、紹介初診、高単価検査導線を週次で確認する。</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section card">
+      <div class="tag amber">経営戦略会議での意思決定事項</div>
+      <h2>決めるべきこと</h2>
+      <div class="decision-list">
+        <div class="decision">10日締め前に、高額保留症例を診療科別・病棟別・金額別に一覧化する。</div>
+        <div class="decision">心臓血管外科、血液・腫瘍内科、ICU、HCU関連症例を重点管理対象とする。</div>
+        <div class="decision">症状詳記・保留管理を、医事課単独ではなく、診療科・医事課・経営課の共同管理項目とする。</div>
+        <div class="decision">外来は単価対策ではなく、患者数・紹介初診・高単価検査導線の維持を重点課題とする。</div>
+        <div class="decision">次月以降は、速報値だけでなく、保留補正後の入院単価を併記する。</div>
+      </div>
+    </section>
+
+    <footer>
+      作成資料：5月度 単価分析に基づく経営戦略会議ダッシュボード。数値は提供データおよび本分析で整理した計算値に基づく。
+    </footer>
+  </div>
+</body>
+</html>
